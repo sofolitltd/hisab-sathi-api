@@ -22,6 +22,27 @@ func (h *Handler) Register(r *gin.Engine) {
 	r.POST("/auth/register", h.register)
 	r.POST("/auth/login", h.login)
 	r.POST("/auth/change-pin", RequireAuth(), h.changePin)
+	r.POST("/auth/profile", RequireAuth(), h.updateProfile)
+}
+
+// userTypes অ্যাপের "আপনি কে?" বাছাই — এর বাইরে কিছু রাখা হয় না।
+var userTypes = map[string]bool{"business": true, "job": true, "student": true, "family": true}
+
+// updateProfile ব্যবহারকারীর ধরন সেভ করে, যাতে অন্য ফোনে লগইন করলেও একই থাকে।
+func (h *Handler) updateProfile(c *gin.Context) {
+	var in struct {
+		UserType string `json:"user_type"`
+	}
+	if c.ShouldBindJSON(&in) != nil || !userTypes[in.UserType] {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ভুল অনুরোধ"})
+		return
+	}
+	if _, err := h.db.Exec(c, `UPDATE users SET user_type = $2 WHERE id = $1`,
+		UserID(c), in.UserType); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "সার্ভারে সমস্যা"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 func (h *Handler) register(c *gin.Context) {
@@ -122,5 +143,8 @@ func (h *Handler) respondToken(c *gin.Context, id, phone string) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "সার্ভারে সমস্যা"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"token": tok, "phone": phone})
+	var userType string
+	// না পেলেও লগইন আটকায় না — অ্যাপ তখন আবার জিজ্ঞেস করে নেয়।
+	_ = h.db.QueryRow(c, `SELECT user_type FROM users WHERE id = $1`, id).Scan(&userType)
+	c.JSON(http.StatusOK, gin.H{"token": tok, "phone": phone, "user_type": userType})
 }

@@ -35,18 +35,18 @@ func (h *Handler) push(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "কাস্টমারের তথ্য ভুল"})
 			return
 		}
-		if len(r.Photo) > maxPhotoLen {
+		if r.Photo != nil && len(*r.Photo) > maxPhotoLen {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "ছবি অনেক বড়"})
 			return
 		}
 		_, err = tx.Exec(c, `
 			INSERT INTO customers (user_id, uid, ledger, name, phone, address, photo, due_date, reminder_at, created_at, updated_at, deleted, extra_phones, plan)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,COALESCE($13,''),COALESCE($14,''))
+			VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7,''),$8,$9,$10,$11,$12,COALESCE($13,''),COALESCE($14,''))
 			ON CONFLICT (user_id, uid) DO UPDATE SET
 			  ledger = EXCLUDED.ledger, name = EXCLUDED.name, phone = EXCLUDED.phone,
 			  extra_phones = COALESCE($13, customers.extra_phones),
 			  plan = COALESCE($14, customers.plan),
-			  address = EXCLUDED.address, photo = EXCLUDED.photo, due_date = EXCLUDED.due_date,
+			  address = EXCLUDED.address, photo = COALESCE($7, customers.photo), due_date = EXCLUDED.due_date,
 			  reminder_at = EXCLUDED.reminder_at, updated_at = EXCLUDED.updated_at,
 			  deleted = EXCLUDED.deleted, seq = nextval('sync_seq')
 			WHERE customers.updated_at <= EXCLUDED.updated_at`,
@@ -185,19 +185,22 @@ func (h *Handler) push(c *gin.Context) {
 		}
 	}
 	for _, r := range in.Expenses {
-		if r.UID == "" || r.Category == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "ব্যয়ের তথ্য ভুল"})
+		if r.Kind == "" {
+			r.Kind = "expense"
+		}
+		if r.UID == "" || r.Category == "" || (r.Kind != "expense" && r.Kind != "income") {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "আয়-ব্যয়ের তথ্য ভুল"})
 			return
 		}
 		_, err = tx.Exec(c, `
-			INSERT INTO expenses (user_id, uid, category, amount, date, note, updated_at, deleted)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+			INSERT INTO expenses (user_id, uid, kind, category, amount, date, note, updated_at, deleted)
+			VALUES ($1,$2,$9,$3,$4,$5,$6,$7,$8)
 			ON CONFLICT (user_id, uid) DO UPDATE SET
-			  category = EXCLUDED.category, amount = EXCLUDED.amount, date = EXCLUDED.date,
+			  kind = EXCLUDED.kind, category = EXCLUDED.category, amount = EXCLUDED.amount, date = EXCLUDED.date,
 			  note = EXCLUDED.note, updated_at = EXCLUDED.updated_at,
 			  deleted = EXCLUDED.deleted, seq = nextval('sync_seq')
 			WHERE expenses.updated_at <= EXCLUDED.updated_at`,
-			user, r.UID, r.Category, r.Amount, r.Date, r.Note, r.UpdatedAt, r.Deleted)
+			user, r.UID, r.Category, r.Amount, r.Date, r.Note, r.UpdatedAt, r.Deleted, r.Kind)
 		if err != nil {
 			log.Println("push:", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "সার্ভারে সমস্যা"})

@@ -11,9 +11,13 @@ type customerDTO struct {
 	// পুরোনো অ্যাপ এটা পাঠায় না (nil) — তখন আগের মানই থাকে।
 	ExtraPhones *string `json:"extra_phones"`
 	// কিস্তির পরিকল্পনা (JSON লেখা, ফাঁকা = নেই); পুরোনো অ্যাপ পাঠায় না (nil)।
-	Plan       *string `json:"plan"`
-	Address    string  `json:"address"`
-	Photo      string  `json:"photo"`
+	Plan    *string `json:"plan"`
+	Address string  `json:"address"`
+	// push-এ nil = অ্যাপ এখনো ছবি নামায়নি, তাই সার্ভারের ছবি যেমন আছে থাকে।
+	// pull-এ (`photos=0`) nil = ছবি আলাদা নামাতে হবে (/sync/photos)।
+	Photo *string `json:"photo,omitempty"`
+	// ছবির md5 (ছবি না থাকলে ফাঁকা); শুধু `photos=0` দিয়ে pull করলে যায়।
+	PhotoHash  *string `json:"photo_hash,omitempty"`
 	DueDate    *int64  `json:"due_date"`
 	ReminderAt *int64  `json:"reminder_at"`
 	CreatedAt  int64   `json:"created_at"`
@@ -86,9 +90,11 @@ type purchaseDTO struct {
 	Deleted    bool    `json:"deleted"`
 }
 
-// expenseDTO ক্যাটেগরি-ভিত্তিক সাধারণ ব্যয় (দোকান ভাড়া, খাবার, বাজার ইত্যাদি)।
+// expenseDTO ক্যাটেগরি-ভিত্তিক সাধারণ ব্যয় বা আয় (Kind: "expense" / "income";
+// পুরোনো অ্যাপ পাঠায় না, তখন ব্যয়)।
 type expenseDTO struct {
 	UID       string  `json:"uid"`
+	Kind      string  `json:"kind"`
 	Category  string  `json:"category"`
 	Amount    float64 `json:"amount"`
 	Date      int64   `json:"date"`

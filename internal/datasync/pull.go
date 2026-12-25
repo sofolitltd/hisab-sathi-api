@@ -9,16 +9,22 @@ import (
 	"hisab-sathi-api/internal/auth"
 )
 
-// pull: `since` (সার্ভারের seq) এর পরের সব পরিবর্তন ফেরত দেয়।
+// pull: `since` (সার্ভারের seq) এর পরের সব পরিবর্তন ফেরত দেয়। `photos=0` দিলে
+// ছবির বদলে শুধু তার hash যায়, অ্যাপ পরে /sync/photos থেকে ভাগে ভাগে নামায় —
+// সব ছবি একসাথে দিলে Vercel-এর ৪.৫ MB সীমা পার হয়ে যেত। পুরোনো অ্যাপ আগের মতোই পায়।
 func (h *Handler) pull(c *gin.Context) {
 	since, _ := strconv.ParseInt(c.Query("since"), 10, 64)
 	user := auth.UserID(c)
 	cursor := since
+	noPhotos := c.Query("photos") == "0"
 
 	customers := []customerDTO{}
 	rows, err := h.db.Query(c, `
-		SELECT uid, ledger, name, phone, extra_phones, plan, address, photo, due_date, reminder_at, created_at, updated_at, deleted, seq
-		FROM customers WHERE user_id = $1 AND seq > $2 ORDER BY seq`, user, since)
+		SELECT uid, ledger, name, phone, extra_phones, plan, address,
+		  CASE WHEN $3 THEN NULL ELSE photo END,
+		  CASE WHEN NOT $3 THEN NULL WHEN photo = '' THEN '' ELSE md5(photo) END,
+		  due_date, reminder_at, created_at, updated_at, deleted, seq
+		FROM customers WHERE user_id = $1 AND seq > $2 ORDER BY seq`, user, since, noPhotos)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "সার্ভারে সমস্যা"})
 		return
@@ -26,7 +32,7 @@ func (h *Handler) pull(c *gin.Context) {
 	for rows.Next() {
 		var r customerDTO
 		var seq int64
-		if err := rows.Scan(&r.UID, &r.Ledger, &r.Name, &r.Phone, &r.ExtraPhones, &r.Plan, &r.Address, &r.Photo, &r.DueDate, &r.ReminderAt,
+		if err := rows.Scan(&r.UID, &r.Ledger, &r.Name, &r.Phone, &r.ExtraPhones, &r.Plan, &r.Address, &r.Photo, &r.PhotoHash, &r.DueDate, &r.ReminderAt,
 			&r.CreatedAt, &r.UpdatedAt, &r.Deleted, &seq); err != nil {
 			rows.Close()
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "সার্ভারে সমস্যা"})
@@ -150,7 +156,7 @@ func (h *Handler) pull(c *gin.Context) {
 
 	expenses := []expenseDTO{}
 	rows, err = h.db.Query(c, `
-		SELECT uid, category, amount, date, note, updated_at, deleted, seq
+		SELECT uid, kind, category, amount, date, note, updated_at, deleted, seq
 		FROM expenses WHERE user_id = $1 AND seq > $2 ORDER BY seq`, user, since)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "সার্ভারে সমস্যা"})
@@ -159,7 +165,7 @@ func (h *Handler) pull(c *gin.Context) {
 	for rows.Next() {
 		var r expenseDTO
 		var seq int64
-		if err := rows.Scan(&r.UID, &r.Category, &r.Amount, &r.Date, &r.Note,
+		if err := rows.Scan(&r.UID, &r.Kind, &r.Category, &r.Amount, &r.Date, &r.Note,
 			&r.UpdatedAt, &r.Deleted, &seq); err != nil {
 			rows.Close()
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "সার্ভারে সমস্যা"})

@@ -19,7 +19,8 @@ func New(db *pgxpool.Pool) *Handler { return &Handler{db: db} }
 
 // Register `/sync/*` রুট বসায় (লগইন লাগে)।
 func (h *Handler) Register(r *gin.Engine) {
-	g := r.Group("/sync", auth.RequireAuth())
+	g := r.Group("/sync", auth.RequireAuth(), compress)
 	g.POST("/push", h.push)
 	g.GET("/pull", h.pull)
+	g.POST("/photos", h.photos)
 }
