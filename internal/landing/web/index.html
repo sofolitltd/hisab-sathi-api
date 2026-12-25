@@ -40,7 +40,7 @@
     <section class="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 md:grid-cols-2 md:pt-20">
       <div>
         <p class="mb-4 inline-flex items-center gap-2 rounded-full bg-brand-100 px-3 py-1 text-sm font-semibold text-brand-700">
-          <span class="size-2 rounded-full bg-brand-600"></span> অ্যান্ড্রয়েড অ্যাপ
+          <span class="size-2 rounded-full bg-brand-600"></span> অ্যান্ড্রয়েড অ্যাপ ও ওয়েব
         </p>
         <h1 class="text-4xl font-extrabold leading-tight text-brand-900 sm:text-5xl">
           কার কাছে কত পাবেন,<br>
@@ -54,6 +54,10 @@
           <a href="#download" class="inline-flex items-center gap-2 rounded-2xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-600/25 hover:bg-brand-700">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
             APK ডাউনলোড করুন
+          </a>
+          <a href="https://hisabsathiweb.vercel.app" class="inline-flex items-center gap-2 rounded-2xl border border-brand-600/30 bg-white px-6 py-3.5 text-base font-semibold text-brand-700 hover:border-brand-600">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+            ব্রাউজারে খুলুন (iPhone)
           </a>
           <a href="#features" class="inline-flex items-center rounded-2xl border border-brand-600/30 bg-white px-6 py-3.5 text-base font-semibold text-brand-700 hover:border-brand-600">
             সুবিধাগুলো দেখুন
@@ -181,12 +185,17 @@
       <div class="mx-auto max-w-4xl rounded-[2rem] bg-brand-600 px-6 py-12 text-center text-white shadow-xl shadow-brand-900/20 sm:px-12">
         <img src="/assets/logo.png" alt="" class="mx-auto size-16 rounded-2xl" width="64" height="64">
         <h2 class="mt-5 text-3xl font-extrabold">আজই শুরু করুন</h2>
-        <p class="mx-auto mt-2 max-w-xl text-brand-100">অ্যান্ড্রয়েডের জন্য APK। বাটনে চাপ দিলেই সর্বশেষ ভার্সন ডাউনলোড শুরু হবে।</p>
+        <p class="mx-auto mt-2 max-w-xl text-brand-100">অ্যান্ড্রয়েডে APK নামিয়ে নিন। iPhone বা কম্পিউটারে কিছু নামাতে হবে না, ব্রাউজারেই চলে।</p>
         <div class="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
           <a href="/download" download
              class="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-7 py-4 text-base font-bold text-brand-700 hover:bg-brand-50">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
             সর্বশেষ ভার্সন ডাউনলোড
+          </a>
+          <a href="https://hisabsathiweb.vercel.app"
+             class="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/40 px-6 py-4 text-base font-semibold text-white hover:bg-white/10">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+            ব্রাউজারে খুলুন
           </a>
           <a href="https://github.com/sofolitltd/hisab-sathi-app/releases" target="_blank" rel="noopener"
              class="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/40 px-6 py-4 text-base font-semibold text-white hover:bg-white/10">
@@ -196,7 +205,7 @@
         </div>
 
         <div class="mx-auto mt-10 max-w-2xl rounded-3xl bg-white/10 p-6 text-left">
-          <h3 class="text-lg font-bold">ইন্সটল করবেন যেভাবে</h3>
+          <h3 class="text-lg font-bold">অ্যান্ড্রয়েডে ইন্সটল করবেন যেভাবে</h3>
           <ol class="mt-3 list-decimal space-y-1.5 pl-5 text-brand-50">
             <li>"সর্বশেষ ভার্সন ডাউনলোড" চাপুন, <b>hisab-sathi.apk</b> ফাইলটি নামবে।</li>
             <li>ফাইলটি ফোনের ডাউনলোড থেকে খুলুন।</li>
@@ -207,6 +216,15 @@
             ডাউনলোড করা ফাইলটি বেশিরভাগ আধুনিক (৬৪-বিট) ফোনে চলে। পুরোনো ফোনে না চললে, বা সোর্স কোড দেখতে ও নিজের মতো বদলাতে চাইলে
             <a href="https://github.com/sofolitltd/hisab-sathi-app/releases" target="_blank" rel="noopener" class="font-semibold underline">GitHub</a>
             থেকে অন্য ফাইল বা কোড নিন।
+          </p>
+          <h3 class="mt-8 text-lg font-bold">iPhone-এ যেভাবে</h3>
+          <ol class="mt-3 list-decimal space-y-1.5 pl-5 text-brand-50">
+            <li>Safari-তে <a href="https://hisabsathiweb.vercel.app" class="font-semibold underline">hisabsathiweb.vercel.app</a> খুলুন।</li>
+            <li>নিচের শেয়ার বাটন চেপে "Add to Home Screen" দিন, অ্যাপের মতো আইকন বসবে।</li>
+            <li>লগইন করে রাখুন, যাতে হিসাব অনলাইনে ব্যাকআপ থাকে।</li>
+          </ol>
+          <p class="mt-4 text-sm text-brand-100/90">
+            ব্রাউজারে রিমাইন্ডার নোটিফিকেশন আসে না। আর অনেকদিন না খুললে ব্রাউজার ডাটা মুছে দিতে পারে, তাই লগইন জরুরি।
           </p>
         </div>
       </div>
