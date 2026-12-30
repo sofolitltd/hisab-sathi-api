@@ -23,6 +23,8 @@ func (h *Handler) Register(r *gin.Engine) {
 	r.POST("/auth/login", h.login)
 	r.POST("/auth/change-pin", RequireAuth(), h.changePin)
 	r.POST("/auth/profile", RequireAuth(), h.updateProfile)
+	r.POST("/account/wipe", RequireAuth(), h.wipeData)
+	r.POST("/account/delete", RequireAuth(), h.deleteAccount)
 }
 
 // userTypes অ্যাপের "আপনি কে?" বাছাই — এর বাইরে কিছু রাখা হয় না।

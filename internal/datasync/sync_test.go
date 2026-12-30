@@ -22,6 +22,10 @@ import (
 	"hisab-sathi-api/internal/datasync"
 )
 
+// statusOf শেষ server()-এর টোকেনে POST পাঠিয়ে শুধু HTTP কোড দেয় (ভুলের উত্তর
+// পরীক্ষার জন্য; call ২০০ ছাড়া সব কোডে টেস্ট থামায়)।
+var statusOf func(path string, body any) int
+
 // ফাঁকা পরীক্ষার Postgres লাগে: TEST_DATABASE_URL=... go test ./...
 func server(t *testing.T) (call func(method, path string, body any) (map[string]any, int)) {
 	t.Helper()
@@ -45,14 +49,19 @@ func server(t *testing.T) (call func(method, path string, body any) (map[string]
 	datasync.New(db).Register(r)
 
 	token := ""
-	call = func(method, path string, body any) (map[string]any, int) {
-		t.Helper()
+	send := func(method, path string, body any) *httptest.ResponseRecorder {
 		b, _ := json.Marshal(body)
 		req := httptest.NewRequest(method, path, bytes.NewReader(b))
 		req.Header.Set("Accept-Encoding", "gzip")
 		req.Header.Set("Authorization", "Bearer "+token)
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
+		return w
+	}
+	statusOf = func(path string, body any) int { return send("POST", path, body).Code }
+	call = func(method, path string, body any) (map[string]any, int) {
+		t.Helper()
+		w := send(method, path, body)
 		size := w.Body.Len()
 		var rd io.Reader = w.Body
 		if w.Header().Get("Content-Encoding") == "gzip" {
@@ -178,5 +187,41 @@ func TestListsRoundTrip(t *testing.T) {
 	l := got[0].(map[string]any)
 	if l["title"] != "কাঁচা বাজার" || l["items"] != items || l["kind"] != "expense" || l["expense_uid"] != "e1" {
 		t.Fatal(l)
+	}
+}
+
+func TestAccountWipeKeepsAccountAndSyncsDeletes(t *testing.T) {
+	call := server(t)
+	call("POST", "/sync/push", gin.H{
+		"customers": []gin.H{customer(1, 1)},
+		"expenses":  []gin.H{{"uid": "x", "category": "বাজার", "amount": 5, "date": 1, "updated_at": 1}},
+		"lists":     []gin.H{{"uid": "l", "title": "বাজার", "items": "[]", "created_at": 1, "updated_at": 1}},
+	})
+	call("POST", "/account/wipe", gin.H{"pin": "12345"})
+	// অ্যাকাউন্ট থাকে, সব রেকর্ড deleted হয়ে আবার আসে — অন্য ফোনও মুছে ফেলে
+	call("POST", "/auth/login", gin.H{"phone": "01700000001", "pin": "12345"})
+	res, _ := call("GET", "/sync/pull?since=0&photos=0", nil)
+	for _, k := range []string{"customers", "expenses", "lists"} {
+		rows := res[k].([]any)
+		if len(rows) != 1 || rows[0].(map[string]any)["deleted"] != true {
+			t.Fatalf("%s: %v", k, rows)
+		}
+	}
+	// পুরোনো ফোনের পুরোনো বদল মোছা রেকর্ড ফিরিয়ে আনে না
+	call("POST", "/sync/push", gin.H{"customers": []gin.H{customer(1, 1)}})
+	res, _ = call("GET", "/sync/pull?since=0&photos=0", nil)
+	if res["customers"].([]any)[0].(map[string]any)["deleted"] != true {
+		t.Fatal("মোছা কাস্টমার ফিরে এসেছে")
+	}
+}
+
+func TestAccountDeleteNeedsRightPin(t *testing.T) {
+	call := server(t)
+	if code := statusOf("/account/delete", gin.H{"pin": "54321"}); code != http.StatusForbidden {
+		t.Fatalf("ভুল PIN-এ %d", code)
+	}
+	call("POST", "/account/delete", gin.H{"pin": "12345"})
+	if code := statusOf("/auth/login", gin.H{"phone": "01700000001", "pin": "12345"}); code == http.StatusOK {
+		t.Fatal("মোছা অ্যাকাউন্টে লগইন হলো")
 	}
 }

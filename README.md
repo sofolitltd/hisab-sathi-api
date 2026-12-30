@@ -12,6 +12,8 @@
 | `GET /health` | সার্ভার ও ডাটাবেসের অবস্থা |
 | `POST /auth/register`, `/auth/login` | ফোন + ৫ ডিজিটের PIN (bcrypt; ৫ বার ভুলে ১৫ মিনিট লক) |
 | `POST /auth/change-pin` | PIN বদল (লগইন লাগে) |
+| `POST /account/wipe` | PIN দিয়ে সব হিসাব মোছা, অ্যাকাউন্ট থাকে (অন্য ফোনেও সিঙ্কে মোছে) |
+| `POST /account/delete` | PIN দিয়ে অ্যাকাউন্ট ও সব হিসাব চিরতরে মোছা |
 | `POST /sync/push`, `GET /sync/pull` | সিঙ্ক (লগইন লাগে) |
 
 ## কোড সাজানো (feature-first)
