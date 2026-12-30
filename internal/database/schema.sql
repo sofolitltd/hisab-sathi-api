@@ -151,3 +151,22 @@ CREATE TABLE IF NOT EXISTS expenses (
 CREATE INDEX IF NOT EXISTS idx_expenses_seq ON expenses(user_id, seq);
 -- একই টেবিলে সাধারণ আয়ও (বেতন, হাত খরচ ইত্যাদি): kind = 'income'।
 ALTER TABLE expenses ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'expense';
+
+-- বাজার/অনুষ্ঠানের তালিকা — জিনিসগুলো (নাম, পরিমাণ, দাম, কেনা হলো কি না) JSON
+-- লেখা হিসেবে এক ঘরে, কারণ অ্যাপ তালিকা সবসময় পুরোটা একসাথে পড়ে-লেখে।
+-- expense_uid = হিসাবে যোগ করা আয়/ব্যয়ের uid (ফাঁকা = যোগ হয়নি)।
+CREATE TABLE IF NOT EXISTS lists (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  uid text NOT NULL,
+  title text NOT NULL DEFAULT '',
+  items text NOT NULL DEFAULT '[]',
+  kind text NOT NULL DEFAULT 'expense',
+  category text NOT NULL DEFAULT '',
+  expense_uid text NOT NULL DEFAULT '',
+  created_at bigint NOT NULL,
+  updated_at bigint NOT NULL,
+  deleted boolean NOT NULL DEFAULT false,
+  seq bigint NOT NULL DEFAULT nextval('sync_seq'),
+  PRIMARY KEY (user_id, uid)
+);
+CREATE INDEX IF NOT EXISTS idx_lists_seq ON lists(user_id, seq);

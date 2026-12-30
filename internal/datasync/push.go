@@ -1,6 +1,7 @@
 package datasync
 
 import (
+	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
@@ -18,7 +19,7 @@ func (h *Handler) push(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ভুল অনুরোধ"})
 		return
 	}
-	if len(in.Customers)+len(in.Entries)+len(in.Logs)+len(in.Products)+len(in.Sales)+len(in.Purchases)+len(in.Expenses) > 5000 {
+	if len(in.Customers)+len(in.Entries)+len(in.Logs)+len(in.Products)+len(in.Sales)+len(in.Purchases)+len(in.Expenses)+len(in.Lists) > 5000 {
 		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "একবারে অনেক বেশি রেকর্ড"})
 		return
 	}
@@ -201,6 +202,34 @@ func (h *Handler) push(c *gin.Context) {
 			  deleted = EXCLUDED.deleted, seq = nextval('sync_seq')
 			WHERE expenses.updated_at <= EXCLUDED.updated_at`,
 			user, r.UID, r.Category, r.Amount, r.Date, r.Note, r.UpdatedAt, r.Deleted, r.Kind)
+		if err != nil {
+			log.Println("push:", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "সার্ভারে সমস্যা"})
+			return
+		}
+	}
+	for _, r := range in.Lists {
+		if r.Kind == "" {
+			r.Kind = "expense"
+		}
+		if r.Items == "" {
+			r.Items = "[]"
+		}
+		if r.UID == "" || (r.Kind != "expense" && r.Kind != "income") ||
+			len(r.Title) > 500 || len(r.Items) > maxListItemsLen || !json.Valid([]byte(r.Items)) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "তালিকার তথ্য ভুল"})
+			return
+		}
+		_, err = tx.Exec(c, `
+			INSERT INTO lists (user_id, uid, title, items, kind, category, expense_uid, created_at, updated_at, deleted)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+			ON CONFLICT (user_id, uid) DO UPDATE SET
+			  title = EXCLUDED.title, items = EXCLUDED.items, kind = EXCLUDED.kind,
+			  category = EXCLUDED.category, expense_uid = EXCLUDED.expense_uid,
+			  updated_at = EXCLUDED.updated_at, deleted = EXCLUDED.deleted,
+			  seq = nextval('sync_seq')
+			WHERE lists.updated_at <= EXCLUDED.updated_at`,
+			user, r.UID, r.Title, r.Items, r.Kind, r.Category, r.ExpenseUID, r.CreatedAt, r.UpdatedAt, r.Deleted)
 		if err != nil {
 			log.Println("push:", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "সার্ভারে সমস্যা"})

@@ -103,6 +103,23 @@ type expenseDTO struct {
 	Deleted   bool    `json:"deleted"`
 }
 
+// maxListItemsLen একটা তালিকার জিনিসগুলোর (JSON) সর্বোচ্চ দৈর্ঘ্য।
+const maxListItemsLen = 64 << 10
+
+// listDTO বাজার/অনুষ্ঠানের তালিকা। Items = জিনিসগুলোর JSON array (লেখা হিসেবে,
+// সার্ভার ভেতরটা পড়ে না)। Kind: "expense" / "income"।
+type listDTO struct {
+	UID        string `json:"uid"`
+	Title      string `json:"title"`
+	Items      string `json:"items"`
+	Kind       string `json:"kind"`
+	Category   string `json:"category"`
+	ExpenseUID string `json:"expense_uid"`
+	CreatedAt  int64  `json:"created_at"`
+	UpdatedAt  int64  `json:"updated_at"`
+	Deleted    bool   `json:"deleted"`
+}
+
 type pushBody struct {
 	Customers []customerDTO `json:"customers"`
 	Entries   []entryDTO    `json:"entries"`
@@ -111,4 +128,5 @@ type pushBody struct {
 	Sales     []saleDTO     `json:"sales"`
 	Purchases []purchaseDTO `json:"purchases"`
 	Expenses  []expenseDTO  `json:"expenses"`
+	Lists     []listDTO     `json:"lists"`
 }

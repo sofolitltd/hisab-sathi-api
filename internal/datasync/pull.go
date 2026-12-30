@@ -176,10 +176,33 @@ func (h *Handler) pull(c *gin.Context) {
 	}
 	rows.Close()
 
+	// অ্যাপ এই ঘর দেখেই বোঝে সার্ভার তালিকা রাখতে পারে
+	lists := []listDTO{}
+	rows, err = h.db.Query(c, `
+		SELECT uid, title, items, kind, category, expense_uid, created_at, updated_at, deleted, seq
+		FROM lists WHERE user_id = $1 AND seq > $2 ORDER BY seq`, user, since)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "সার্ভারে সমস্যা"})
+		return
+	}
+	for rows.Next() {
+		var r listDTO
+		var seq int64
+		if err := rows.Scan(&r.UID, &r.Title, &r.Items, &r.Kind, &r.Category, &r.ExpenseUID,
+			&r.CreatedAt, &r.UpdatedAt, &r.Deleted, &seq); err != nil {
+			rows.Close()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "সার্ভারে সমস্যা"})
+			return
+		}
+		cursor = max(cursor, seq)
+		lists = append(lists, r)
+	}
+	rows.Close()
+
 	c.JSON(http.StatusOK, gin.H{
 		"customers": customers, "entries": entries, "logs": logs,
 		"products": products, "sales": sales, "purchases": purchases,
-		"expenses": expenses,
-		"cursor":   cursor,
+		"expenses": expenses, "lists": lists,
+		"cursor": cursor,
 	})
 }

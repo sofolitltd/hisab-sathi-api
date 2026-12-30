@@ -158,3 +158,25 @@ func TestUserTypeAndIncomeRoundTrip(t *testing.T) {
 		t.Fatal(kinds)
 	}
 }
+
+func TestListsRoundTrip(t *testing.T) {
+	call := server(t)
+	items := `[{"name":"আলু","qty":"২ কেজি","price":60,"done":true}]`
+	call("POST", "/sync/push", gin.H{"lists": []gin.H{
+		{"uid": "l1", "title": "কাঁচা বাজার", "items": items, "category": "বাজার",
+			"expense_uid": "e1", "created_at": 1, "updated_at": 2},
+	}})
+	// পুরোনো বদল নতুনকে মোছে না
+	call("POST", "/sync/push", gin.H{"lists": []gin.H{
+		{"uid": "l1", "title": "পুরোনো", "items": "[]", "created_at": 1, "updated_at": 1},
+	}})
+	res, _ := call("GET", "/sync/pull?since=0&photos=0", nil)
+	got := res["lists"].([]any)
+	if len(got) != 1 {
+		t.Fatal(got)
+	}
+	l := got[0].(map[string]any)
+	if l["title"] != "কাঁচা বাজার" || l["items"] != items || l["kind"] != "expense" || l["expense_uid"] != "e1" {
+		t.Fatal(l)
+	}
+}
